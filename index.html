@@ -8,6 +8,16 @@
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
+    <script>
+      if (location.protocol === "file:") {
+        document.addEventListener("DOMContentLoaded", function () {
+          var d = document.createElement("div");
+          d.style.cssText = "background:#7a1f1f;color:#fff;padding:16px 20px;font:16px/1.5 system-ui,sans-serif";
+          d.innerHTML = "<b>This page has to be opened from a web server.</b> Browsers block the chart engine, styles and ephemeris files when a page is opened straight from a folder on your computer. Upload these files to your web server and open the address there (see DEPLOY.md), or run a small local server in this folder.";
+          document.body.prepend(d);
+        });
+      }
+    </script>
     <header class="topbar">
       <h1>Natal Sky <span>3D</span></h1>
       <div class="topbar-actions">

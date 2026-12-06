@@ -43,3 +43,14 @@ Repeat steps 1 and 2 and overwrite the old files. Browsers fetch the new version
 The Swiss Ephemeris inside the app is licensed under the AGPL, which asks a public site to offer its source code to visitors. The **Source code** link in the page footer does this by pointing to the GitHub repository. Keep that link if you change the app, and point it at your own copy if you publish changes.
 
 The place search uses OpenStreetMap's free Nominatim service. Its [usage policy](https://operations.osmfoundation.org/policies/nominatim/) allows light use like this. A very busy site should switch to a paid geocoding service.
+
+## Opening the files straight from your computer does not work
+
+Double-clicking `index.html` opens it as a `file://` page. Browsers block the
+scripts, styles and ephemeris files of such pages for security, so the page shows
+unstyled and nothing calculates. Open it from a web server instead. To try it on
+your own computer first, run one of these in the unzipped folder and open
+http://localhost:8000 :
+
+- Python: `python -m http.server 8000`
+- Node.js: `npx serve -l 8000`
