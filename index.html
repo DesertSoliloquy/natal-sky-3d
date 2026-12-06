@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Natal Sky 3D</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>Natal Sky <span>3D</span></h1>
+      <div class="topbar-actions">
+        <label class="theme-pick">Theme
+          <select id="theme">
+            <option value="night">Night</option>
+            <option value="day">Daylight</option>
+            <option value="forest">Forest (dark green)</option>
+            <option value="meadow">Meadow (light green)</option>
+            <option value="ocean">Ocean (dark blue)</option>
+            <option value="sky">Sky (light blue)</option>
+            <option value="twilight">Twilight (violet)</option>
+            <option value="desert">Desert (sand)</option>
+          </select>
+        </label>
+        <button id="save-jpg" class="ghost" title="Save the chart view as a JPG picture">Save as JPG</button>
+        <button id="toggle-form" class="ghost" aria-pressed="true">Birth data</button>
+        <button id="toggle-table" class="ghost" aria-pressed="true">Positions table</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside id="form-panel" class="panel">
+        <form id="birth-form" autocomplete="off">
+          <label>Name <span class="hint">(optional)</span>
+            <input name="name" type="text" placeholder="Chart name" />
+          </label>
+          <div class="row">
+            <label>Birth date <input name="date" type="date" required /></label>
+            <label>Local time <input name="time" type="time" step="60" required /></label>
+          </div>
+
+          <fieldset>
+            <legend>Birth place</legend>
+            <div class="search-row">
+              <input name="place" type="text" placeholder="Town, city, state or country" />
+              <button type="button" id="place-search">Search</button>
+            </div>
+            <ul id="place-results" class="place-results" hidden></ul>
+            <div class="row">
+              <label>Latitude <input name="lat" type="text" placeholder="28.6084 or 28N36" required /></label>
+              <label>Longitude <input name="lon" type="text" placeholder="-80.6043 or 80W36" required /></label>
+            </div>
+            <p class="hint">North and East are positive. South and West are negative.</p>
+          </fieldset>
+
+          <fieldset>
+            <legend>Time zone</legend>
+            <p id="zone-info" class="zone-info">Enter a place to find its time zone.</p>
+            <label class="check"><input type="checkbox" name="useOffset" /> Set the UTC offset myself</label>
+            <label id="offset-label" hidden>UTC offset in hours
+              <input name="offset" type="number" step="0.25" min="-14" max="14" placeholder="-7" />
+            </label>
+          </fieldset>
+
+          <label>House system
+            <select name="hsys"></select>
+          </label>
+
+          <button type="submit" class="primary">Calculate chart</button>
+          <button type="button" id="load-example" class="link-button">Show the example chart (Apollo 11 launch)</button>
+          <p id="form-error" class="error" role="alert"></p>
+        </form>
+      </aside>
+
+      <section id="stage" class="stage">
+        <div id="chart-summary" class="summary"></div>
+        <div id="canvas-host" class="canvas-host"></div>
+        <div id="tooltip" class="tooltip" hidden></div>
+
+        <div class="controls" id="controls">
+          <details open>
+            <summary>Chart controls</summary>
+            <label class="check strong"><input type="checkbox" id="aspects-on" checked /> Aspect lines</label>
+            <div id="aspect-kinds" class="aspect-kinds"></div>
+            <fieldset class="phase" id="phase">
+              <legend>Show aspects that are</legend>
+              <label class="check"><input type="radio" name="phase" value="all" checked /> Applying and separating</label>
+              <label class="check"><input type="radio" name="phase" value="applying" /> Applying only (still to come)</label>
+              <label class="check"><input type="radio" name="phase" value="separating" /> Separating only (already past)</label>
+              <p class="hint">With both shown, separating lines are thinner and fainter.</p>
+            </fieldset>
+            <label class="check"><input type="checkbox" id="star-aspects" /> Lines to fixed stars within 1°</label>
+            <label class="slider">Orb <output id="orb-out">7°</output>
+              <input type="range" id="orb" min="0" max="15" step="0.5" value="7" />
+            </label>
+            <p class="hint">Minor aspects use a smaller share of the orb.</p>
+            <div class="layers">
+              <span class="group-title">Sky shell</span>
+              <label class="check strong"><input type="checkbox" id="shell-on" checked /> Show the sky shell</label>
+              <label class="check"><input type="checkbox" id="transit-aspects-on" checked /> Sky-to-natal aspect lines</label>
+              <label class="slider">Sky orb <output id="torb-out">3°</output>
+                <input type="range" id="torb" min="0" max="10" step="0.25" value="3" />
+              </label>
+              <label class="stack-label">Sky at
+                <input type="datetime-local" id="sky-date" step="60" />
+              </label>
+              <div class="view-buttons">
+                <button type="button" id="sky-now">Now</button>
+                <button type="button" id="sky-back" title="One day earlier">− 1 day</button>
+                <button type="button" id="sky-fwd" title="One day later">+ 1 day</button>
+              </div>
+            </div>
+            <div class="layers">
+              <span class="group-title">Time spiral</span>
+              <label class="check strong"><input type="checkbox" id="spiral-on" /> Show the time spiral</label>
+              <label class="stack-label">Span from the sky date
+                <select id="spiral-span"></select>
+              </label>
+              <label class="check"><input type="checkbox" id="spiral-all" /> Mark every aspect, not just conjunctions</label>
+              <p class="hint">The Moon shows on spans up to 3 months. Spans of 3 years or more show Jupiter and the slower bodies.</p>
+            </div>
+            <div class="layers">
+              <span class="group-title">Show</span>
+              <label class="check"><input type="checkbox" data-layer="asteroids" checked /> Ceres, Pallas, Juno, Vesta</label>
+              <label class="check"><input type="checkbox" data-layer="lots" /> Arabic Parts</label>
+              <label class="check"><input type="checkbox" data-layer="deepsky" checked /> Galactic points</label>
+              <label class="check"><input type="checkbox" data-layer="stars" /> Fixed stars</label>
+            </div>
+            <div class="spin-row">
+              <span class="group-title">Turn the wheel</span>
+              <div class="view-buttons">
+                <button type="button" id="spin-ccw" title="Turn counter-clockwise (← key). Hold to keep turning.">⟲ Counter</button>
+                <button type="button" id="spin-cw" title="Turn clockwise (→ key). Hold to keep turning.">Clockwise ⟳</button>
+              </div>
+            </div>
+            <div class="view-buttons">
+              <button type="button" id="view-reset">Reset view</button>
+              <button type="button" id="view-top">Flat view</button>
+            </div>
+          </details>
+        </div>
+        <p class="help">Drag to rotate · scroll or pinch to zoom · right-drag or two fingers to move · ← → keys turn the wheel · hover a glyph for details</p>
+      </section>
+
+      <aside id="table-panel" class="panel table-panel">
+        <div class="table-head">
+          <h2>Positions</h2>
+          <p class="hint" id="now-label"></p>
+        </div>
+        <div id="tables"></div>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <p class="notice">Astrology is bullshit. There is no such thing as an astrological effect.</p>
+      Calculations by the <a href="https://www.astro.com/swisseph/" target="_blank" rel="noopener">Swiss Ephemeris</a> (AGPL).
+      Place search by <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a>.
+      <a href="https://github.com/DesertSoliloquy/natal-sky-3d" target="_blank" rel="noopener">Source code</a> (MIT, with the Swiss Ephemeris under AGPL).
+    </footer>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
